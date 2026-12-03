@@ -2,11 +2,11 @@
 """workflow — the board's moves as one file, rendered as the docs page it draws.
 
 `workflow.json` beside this module is the only statement of what a card may do
-and who may do it. The `board-gate` plugin refuses a move into Validation using
-the `requires` list there, and this module renders the same file as
-`docs/agent/board-workflow.md`, so one edit changes the refusal and the
-diagram together. `tests/test_board_workflow.py` fails when the page on disk is
-not what this renders, which is the drift this module exists to end.
+and who may do it. A consumer pins a commit of this repository: the
+`board-gate` plugin reads the `requires` list there, and this module renders
+the same file as the page the consumer publishes, so one edit changes the
+refusal and the diagram together. A consumer's test fails when its page is not
+what this renders, which is the drift this module exists to end.
 
 A check id is a name, never prose: `handover-facts` is `gate.js`'s
 `missingFacts()` as `vk move` calls it, and `audit-clean` is
