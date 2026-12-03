@@ -1,0 +1,126 @@
+{
+  "version": "1.0.0",
+  "_note": "One statement of what a card may do, who may do it, and the order it goes through. `opencode/board/workflow.py` renders it as docs/agent/board-workflow.md; the board-gate plugin refuses a move into Validation using the `requires` listed here. A check id is a name both runtimes resolve, never prose: `handover-facts` is gate.js's missingFacts(), `audit-clean` is audit.py --task. `vk workflow --steps` prints the steps with a project's own; a pack appends after a step id and never renames one.",
+  "columns": ["Idea", "Shaping", "Backlog", "Doing", "Validation", "Done"],
+  "steps": [
+    {"id": "open-the-session", "name": "Open the session", "produces": "a worktree and a feature/<name> branch", "lane": "session", "stop": null},
+    {"id": "read-the-card", "name": "Read the card", "produces": "a verdict: clear, or a question to the operator", "lane": "session", "carries": ["brainstorming"], "stop": "the session stops and asks; it never guesses at what a card means"},
+    {"id": "list-the-prerequisites", "name": "List the prerequisites", "produces": "a claim comment holding Prerequisites: documents, data, access and other cards", "lane": "session", "stop": null},
+    {"id": "check-the-prerequisites", "name": "Check the prerequisites", "produces": "each one present, or named as missing", "lane": "session", "stop": "an unmet prerequisite that is another card is refused by the board, unless its blocker is in Idea: then the slice that depends on it is filed as a new Idea card and the rest is worked. Anything else is a question to the operator"},
+    {"id": "claim-the-card", "name": "Claim the card", "produces": "the card in Doing, claimed by this session alone", "lane": "session", "stop": "vk move refuses a card whose blocker is neither Done nor Validation, or is in Validation behind an unmerged pull request, and refuses one with no claim comment"},
+    {"id": "shape-it", "name": "Shape it", "produces": "a design document, or the card is clear enough to skip it", "lane": "session", "carries": ["brainstorming", "solution-first"], "stop": "nothing is built before the operator approves the design"},
+    {"id": "write-the-plan", "name": "Write the plan", "produces": "a plan file with tasks small enough to reject one at a time", "lane": "session", "carries": ["writing-plans"], "stop": "the operator approves the plan; a refusal returns to shaping"},
+    {"id": "build-it", "name": "Build it", "produces": "commits, tests and a ledger of rulings", "lane": "controller", "carries": ["subagent-driven-development"], "stop": "TDD per task; a failed review enters the fix loop"},
+    {"id": "check-it", "name": "Check it", "produces": "a security conclusion, the session's observability answer when the change adds a metric, an exporter or an alert, a review on duplication and simplicity, updated docs, a corrected card", "lane": "reviewer", "carries": ["security-audit"], "stop": "the suite and the coverage floor; security-audit runs in guidance mode: one reading to auditor, never a full audit"},
+    {"id": "hand-it-over", "name": "Hand it over", "produces": "a pull request and a Validation move with its handover comment", "lane": "session", "carries": ["vikunja-board"], "stop": "board-gate refuses the move without the handover facts"},
+    {"id": "report", "name": "Report", "produces": "a reply whose first lines are the card, the cards it touched and the pull request", "lane": "session", "stop": null},
+    {"id": "close", "name": "Close", "produces": "the follow-up cards the self-review produced, and the session's memory summary", "lane": "session", "stop": null}
+  ],
+  "checks": [
+    {
+      "id": "handover-facts",
+      "run": "the handover comment holds a PR: line, a Cards: line, a Memory: line, and a Verification section",
+      "by": "board-gate plugin, and `vk move` before it writes"
+    },
+    {
+      "id": "audit-clean",
+      "run": "python3 ~/.config/opencode/skills/vikunja-board/audit.py --project <p> --task <id> exits 0",
+      "by": "board-gate plugin, and `vk move` before it writes"
+    },
+    {
+      "id": "claim",
+      "run": "a comment holds a block opening with `Claim:` whose `Prerequisites:` line, or any line under it, answers with at least one `- ` item, or `none` and a reason after a dash",
+      "by": "board-gate plugin, and `vk move` before it writes"
+    },
+    {
+      "id": "nothing-blocking",
+      "run": "every card this one is blocked by is Done, or in Validation with a handover that names no unmerged pull request",
+      "by": "`vk move`, before the request"
+    },
+    {
+      "id": "agent-task",
+      "run": "the card carries the task label and not feature or story",
+      "by": "`vk move` and `vk new`, before the request"
+    },
+    {
+      "id": "percent-done",
+      "run": "1.0 in Validation, under 1.0 in Doing, 0 in Backlog",
+      "by": "`vk move` and the `board-gate` plugin, both reading the move's `sets`"
+    },
+    {
+      "id": "stuck-comment",
+      "run": "percent_done is 0.5 and a comment names what stops the card; a card waiting on an answer opens it `Parked:` and stays where it got to, so the resume waits for the operator's answer rather than for the card to move",
+      "by": "the session that stops partway"
+    }
+  ],
+  "moves": [
+    {
+      "from": "Idea",
+      "to": "Shaping",
+      "when": "the operator decides to shape it",
+      "by": "operator",
+      "requires": []
+    },
+    {
+      "from": "Shaping",
+      "to": "Backlog",
+      "when": "the card is small enough to start and its body is within budget",
+      "by": "operator",
+      "requires": []
+    },
+    {
+      "from": "Backlog",
+      "to": "Doing",
+      "when": "the session starts it",
+      "by": "agent",
+      "requires": ["agent-task", "nothing-blocking", "claim"]
+    },
+    {
+      "from": "Doing",
+      "to": "Validation",
+      "when": "the work is written, tested and handed over",
+      "by": "agent",
+      "requires": ["handover-facts", "audit-clean"],
+      "sets": {"percent_done": 1.0}
+    },
+    {
+      "from": "Backlog",
+      "to": "Validation",
+      "when": "the work finished outside a session",
+      "by": "agent",
+      "requires": ["handover-facts", "audit-clean"],
+      "sets": {"percent_done": 1.0}
+    },
+    {
+      "from": "Doing",
+      "to": "Doing",
+      "when": "the session stops partway",
+      "by": "agent",
+      "requires": ["stuck-comment"],
+      "sets": {"percent_done": 0.5}
+    },
+    {
+      "from": "Validation",
+      "to": "Doing",
+      "when": "the operator asks for a change",
+      "by": "operator",
+      "requires": [],
+      "sets": {"percent_done": 0.5}
+    },
+    {
+      "from": "Validation",
+      "to": "Done",
+      "when": "the operator accepts it",
+      "by": "operator",
+      "requires": []
+    },
+    {
+      "from": "Done",
+      "to": "Doing",
+      "when": "it turns out not to be finished",
+      "by": "operator",
+      "requires": [],
+      "sets": {"percent_done": 0.5}
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/vyrtualsynthese/board-workflow/schema.json",
+  "title": "Board workflow contract",
+  "description": "The columns, steps, moves and checks a board card goes through. One versioned document both the command line and the gate plugin read.",
+  "type": "object",
+  "required": ["version", "columns", "steps", "checks", "moves"],
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$"
+    },
+    "columns": {
+      "type": "array",
+      "items": {"type": "string", "minLength": 1},
+      "minItems": 1
+    },
+    "steps": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/step"},
+      "minItems": 1
+    },
+    "checks": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/check"},
+      "minItems": 1
+    },
+    "moves": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/move"},
+      "minItems": 1
+    }
+  },
+  "additionalProperties": true,
+  "$defs": {
+    "step": {
+      "type": "object",
+      "required": ["id", "name", "produces", "lane"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "name": {"type": "string", "minLength": 1},
+        "produces": {"type": "string", "minLength": 1},
+        "lane": {"type": "string", "minLength": 1},
+        "carries": {"type": "array", "items": {"type": "string"}},
+        "stop": {"type": ["string", "null"]}
+      },
+      "additionalProperties": true
+    },
+    "check": {
+      "type": "object",
+      "required": ["id", "run", "by"],
+      "properties": {
+        "id": {"type": "string", "minLength": 1},
+        "run": {"type": "string", "minLength": 1},
+        "by": {"type": "string", "minLength": 1}
+      },
+      "additionalProperties": true
+    },
+    "move": {
+      "type": "object",
+      "required": ["from", "to"],
+      "properties": {
+        "from": {"type": "string", "minLength": 1},
+        "to": {"type": "string", "minLength": 1},
+        "when": {"type": "string"},
+        "by": {"type": "string"},
+        "requires": {"type": "array", "items": {"type": "string"}},
+        "sets": {"type": "object"}
+      },
+      "additionalProperties": true
+    }
+  }
+}
