@@ -19,7 +19,9 @@ SCHEMA = ROOT / "schema.json"
 
 
 def _renderer():
-    spec = importlib.util.spec_from_file_location("board_workflow", ROOT / "workflow.py")
+    spec = importlib.util.spec_from_file_location(
+        "board_workflow", ROOT / "workflow.py"
+    )
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
