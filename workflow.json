@@ -24,7 +24,7 @@
     },
     {
       "id": "audit-clean",
-      "run": "python3 ~/.config/opencode/skills/vikunja-board/audit.py --project <p> --task <id> exits 0",
+      "run": "python3 ~/.opencode/skills/vikunja-board/audit.py --project <p> --task <id> exits 0",
       "by": "board-gate plugin, and `vk move` before it writes"
     },
     {
