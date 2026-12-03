@@ -1,6 +1,6 @@
 {
   "version": "1.0.0",
-  "_note": "One statement of what a card may do, who may do it, and the order it goes through. `opencode/board/workflow.py` renders it as docs/agent/board-workflow.md; the board-gate plugin refuses a move into Validation using the `requires` listed here. A check id is a name both runtimes resolve, never prose: `handover-facts` is gate.js's missingFacts(), `audit-clean` is audit.py --task. `vk workflow --steps` prints the steps with a project's own; a pack appends after a step id and never renames one.",
+  "_note": "One statement of what a card may do, who may do it, and the order it goes through. `workflow.py` beside this file renders it as a page; the `board-gate` plugin in `config` reads it and refuses a move into Validation using the `requires` listed here. A check id is a name both runtimes resolve, never prose: `handover-facts` is gate.js's missingFacts(), `audit-clean` is audit.py --task. `vk workflow --steps` prints the steps with a project's own; a pack appends after a step id and never renames one.",
   "columns": ["Idea", "Shaping", "Backlog", "Doing", "Validation", "Done"],
   "steps": [
     {"id": "open-the-session", "name": "Open the session", "produces": "a worktree and a feature/<name> branch", "lane": "session", "stop": null},
